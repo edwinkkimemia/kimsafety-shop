@@ -2,7 +2,7 @@ name: Deploy to Vercel
 
 on:
   push:
-    branches: [master]
+    branches: [main, master]
   workflow_dispatch:
 
 env:
@@ -17,6 +17,19 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - name: Verify Vercel secrets are configured
+        run: |
+          missing=0
+          for s in VERCEL_ORG_ID VERCEL_PROJECT_ID VERCEL_TOKEN; do
+            if [ -z "${!s}" ]; then echo "::error::Missing required secret: $s (repo Settings → Secrets and variables → Actions)"; missing=1; fi
+          done
+          # Do not print secret values — only their presence.
+          if [ "$missing" = "1" ]; then exit 1; fi
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
